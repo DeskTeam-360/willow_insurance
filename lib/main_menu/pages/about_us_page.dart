@@ -71,7 +71,7 @@ class AboutUsPage extends StatelessWidget {
                           Container(
                             alignment: Alignment.center,
                             child: Image.asset(
-                              'assets/images/willow_logo.png',
+                              'assets/images/willow_insurance_logo.png',
                               width: 150,
                               fit: BoxFit.fitWidth,
                             ),

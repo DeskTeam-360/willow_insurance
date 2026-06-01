@@ -12,7 +12,7 @@
 	<key>NSCalendarsUsageDescription</key>
 	<string>Need calendar access to create reminders</string>
 	<key>CFBundleDisplayName</key>
-	<string>Willowinsurance</string>
+	<string>Willow Insurance Guide</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,7 +20,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Willow Corp</string>
+	<string>Willow Insurance Guide</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

@@ -238,7 +238,7 @@ class _ContactPageState extends State<ContactPage> with SingleTickerProviderStat
               // Logo
               Center(
                 child: Image.asset(
-                  'assets/images/willow_logo.png',
+                  'assets/images/willow_insurance_logo.png',
                   height: 60,
                   fit: BoxFit.fitWidth,
                 ),

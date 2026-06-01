@@ -361,7 +361,7 @@ class _ServicesPageState extends State<ServicesPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Image.asset(
-                          'assets/images/willow_logo.png',
+                          'assets/images/willow_insurance_logo.png',
                           width: 120,
                         ),
                         SizedBox(height: 30),
