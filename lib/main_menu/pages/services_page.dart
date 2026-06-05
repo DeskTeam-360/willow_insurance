@@ -362,7 +362,7 @@ class _ServicesPageState extends State<ServicesPage> {
                       children: [
                         Image.asset(
                           'assets/images/willow_insurance_logo.png',
-                          width: 120,
+                          width: 100,
                         ),
                         SizedBox(height: 30),
                         CircularProgressIndicator(
@@ -393,6 +393,15 @@ class _ServicesPageState extends State<ServicesPage> {
                               style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.grey[600],
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            TextButton.icon(
+                              onPressed: _loadServices,
+                              icon: Icon(Icons.refresh, color: Color(0xFF497844)),
+                              label: Text(
+                                'Retry',
+                                style: TextStyle(color: Color(0xFF497844)),
                               ),
                             ),
                           ],

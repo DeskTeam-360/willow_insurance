@@ -18,10 +18,7 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
-    
-    // Load data from API
-    _loadData();
-    
+
     // Setup animation controller
     _controller = AnimationController(
       duration: const Duration(milliseconds: 1500),
@@ -65,32 +62,39 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    // Start animation setelah delay singkat
-    Future.delayed(const Duration(milliseconds: 3000), () {
-      if (mounted) {
-        _controller.forward();
-      }
-    });
+    _startSplash();
   }
 
-  // Load data from API
+  /// Tunggu API selesai + minimal splash, baru animasi & navigasi.
+  Future<void> _startSplash() async {
+    final dataFuture = _loadData();
+    await Future.wait([
+      dataFuture,
+      Future.delayed(const Duration(milliseconds: 3000)),
+    ]);
+    if (mounted) {
+      _controller.forward();
+    }
+  }
+
   Future<void> _loadData() async {
     try {
       final dataService = DataService();
-      await dataService.fetchData();
-      print('Data loaded successfully');
-      if (dataService.cachedData != null) {
-        print('Video guides: ${dataService.cachedData!.videoGuide.length}');
-        print('Mobile services: ${dataService.cachedData!.mobileService.length}');
-        print('Resources: ${dataService.cachedData!.resource.length}');
-        print('Book appointments: ${dataService.cachedData!.bookAppointment.length}');
-        
-        // Save notifications to database
-        if (dataService.cachedData!.notifications.isNotEmpty) {
+      final data = await dataService.fetchData();
+      if (data != null) {
+        print('Data loaded successfully');
+        print('Video guides: ${data.videoGuide.length}');
+        print('Mobile services: ${data.mobileService.length}');
+        print('Resources: ${data.resource.length}');
+        print('Book appointments: ${data.bookAppointment.length}');
+
+        if (data.notifications.isNotEmpty) {
           final notificationDb = NotificationDatabase();
-          await notificationDb.saveNotifications(dataService.cachedData!.notifications);
-          print('Notifications saved: ${dataService.cachedData!.notifications.length}');
+          await notificationDb.saveNotifications(data.notifications);
+          print('Notifications saved: ${data.notifications.length}');
         }
+      } else {
+        print('Failed to load data from API (cache empty)');
       }
     } catch (e) {
       print('Error loading data: $e');

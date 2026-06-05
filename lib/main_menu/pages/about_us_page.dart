@@ -72,7 +72,7 @@ class AboutUsPage extends StatelessWidget {
                             alignment: Alignment.center,
                             child: Image.asset(
                               'assets/images/willow_insurance_logo.png',
-                              width: 150,
+                              width: 100, 
                               fit: BoxFit.fitWidth,
                             ),
                           ),

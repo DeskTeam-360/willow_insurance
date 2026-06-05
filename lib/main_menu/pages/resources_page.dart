@@ -14,18 +14,47 @@ class ResourcesPage extends StatefulWidget {
 }
 
 class _ResourcesPageState extends State<ResourcesPage> {
-  List<Resource> get resources {
-    final dataService = DataService();
-    final data = dataService.cachedData;
-    if (data != null) {
-      // Sort by order
-      final sortedResources = List<Resource>.from(data.resource);
-      sortedResources.sort((a, b) => a.order.compareTo(b.order));
-      return sortedResources;
-    }
-    return [];
+  bool _isLoading = false;
+  List<Resource> _resources = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadResources();
   }
 
+  Future<void> _loadResources() async {
+    final dataService = DataService();
+
+    if (dataService.isDataLoaded) {
+      _updateResources(dataService.cachedData);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final data = await dataService.fetchData();
+      _updateResources(data);
+    } catch (e) {
+      print('Error loading resources: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  void _updateResources(DataInit? data) {
+    if (data == null) return;
+
+    final sorted = List<Resource>.from(data.resource);
+    sorted.sort((a, b) => a.order.compareTo(b.order));
+
+    if (mounted) {
+      setState(() => _resources = sorted);
+    }
+  }
 
   Future<void> _launchURL(BuildContext context, String url, String title) async {
     // Validate URL
@@ -110,7 +139,15 @@ class _ResourcesPageState extends State<ResourcesPage> {
            ),
           //  SizedBox(height: 15),
           Expanded(
-            child: resources.isEmpty
+            child: _isLoading
+                ? Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFF71A33F),
+                      ),
+                    ),
+                  )
+                : _resources.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -124,14 +161,23 @@ class _ResourcesPageState extends State<ResourcesPage> {
                             color: Colors.grey[600],
                           ),
                         ),
+                        SizedBox(height: 16),
+                        TextButton.icon(
+                          onPressed: _loadResources,
+                          icon: Icon(Icons.refresh, color: Color(0xFF497844)),
+                          label: Text(
+                            'Retry',
+                            style: TextStyle(color: Color(0xFF497844)),
+                          ),
+                        ),
                       ],
                     ),
                   )
                 : ListView.builder(
                     padding: EdgeInsets.all(16.0),
-                    itemCount: resources.length,
+                    itemCount: _resources.length,
                     itemBuilder: (context, index) {
-                      final resource = resources[index];
+                      final resource = _resources[index];
                       final hasFeaturedImage =
                           resource.featuredImage != null &&
                           resource.featuredImage != false &&

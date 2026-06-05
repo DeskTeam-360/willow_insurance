@@ -91,15 +91,23 @@ class DataService {
     return 'Unknown';
   }
 
+  static const Map<String, String> _apiHeaders = {
+    'Accept': 'application/json',
+    'User-Agent': 'WillowGuide/1.0 (Mobile App)',
+  };
+
+  bool _looksLikeHtml(String body) {
+    final trimmed = body.trimLeft();
+    return trimmed.startsWith('<!') || trimmed.startsWith('<html');
+  }
+
   /// Fetch data from API
   Future<DataInit?> fetchData() async {
     try {
-      // Get device information
       final deviceId = await _getDeviceId();
       final platform = _getPlatform();
       final deviceModel = await _getDeviceModel();
-      
-      // Build URL with query parameters
+
       final uri = Uri.parse(apiUrl).replace(queryParameters: {
         'device_id': deviceId,
         'event_type': 'Open apps',
@@ -107,16 +115,39 @@ class DataService {
         'device_model': deviceModel,
       });
 
-      final response = await http.get(uri);
+      final response = await http.get(uri, headers: _apiHeaders);
+      final body = response.body.trim();
 
-      if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body) as Map<String, dynamic>;
-        _cachedData = DataInit.fromJson(jsonData);
-        return _cachedData;
-      } else {
-        print('Failed to load data: ${response.statusCode}');
+      if (response.statusCode != 200) {
+        print('Failed to load data: HTTP ${response.statusCode}');
         return null;
       }
+
+      if (_looksLikeHtml(body)) {
+        print(
+          'API returned HTML (bot protection / firewall). '
+          'Whitelist app traffic on server (Imunify360).',
+        );
+        return null;
+      }
+
+      final decoded = json.decode(body);
+      if (decoded is! Map<String, dynamic>) {
+        print('API returned unexpected JSON format');
+        return null;
+      }
+
+      // Imunify360 / WP error payloads: {"message":"Access denied..."}
+      if (!decoded.containsKey('video_guide') &&
+          !decoded.containsKey('mobile_service') &&
+          !decoded.containsKey('resource')) {
+        final msg = decoded['message'] ?? decoded['code'] ?? body;
+        print('API error response: $msg');
+        return null;
+      }
+
+      _cachedData = DataInit.fromJson(decoded);
+      return _cachedData;
     } catch (e) {
       print('Error fetching data: $e');
       return null;

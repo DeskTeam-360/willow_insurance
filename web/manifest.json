@@ -1,6 +1,6 @@
 {
-    "name": "Willow Insurance Guide",
-    "short_name": "Willow Insurance Guide",
+    "name": "Willow Guide",
+    "short_name": "Willow Guide",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",
