@@ -137,7 +137,7 @@ class _SplashPageState extends State<SplashPage>
                 child: SlideTransition(
                   position: _logoPositionAnimation,
                   child: Image.asset(
-                    'assets/images/willow_insurance_logo.png',
+                    'assets/images/willow_logo.png',
                     width: 240,
                   ),
                 ),

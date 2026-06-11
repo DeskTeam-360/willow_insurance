@@ -35,7 +35,7 @@ class ImportantListPage extends StatelessWidget {
                   bottom: 100,
                   width: MediaQuery.of(context).size.width,
                   child: Center(
-                    child: Text("Willow Guide Version 1.3.1", style: TextStyle(color: Color(0xFF497844), fontSize: 14, fontWeight: FontWeight.w500),)
+                    child: Text("Willow Guide Version 1.3.5", style: TextStyle(color: Color(0xFF497844), fontSize: 14, fontWeight: FontWeight.w500),)
                   ),
                 ),
                 Column(
@@ -45,10 +45,11 @@ class ImportantListPage extends StatelessWidget {
                     Container(
                       alignment: Alignment.center,
                       child: Image.asset(
-                        'assets/images/willow_insurance_logo.png',
-                        width: 100,
+                        'assets/images/willow_logo.png',
+                        height: 60,
                         fit: BoxFit.fitWidth,
                       ),
+                      
                     ),
                     SizedBox(height: 60),
                     Padding(
