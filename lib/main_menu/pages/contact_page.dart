@@ -775,7 +775,7 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
   BookAppointment? _selectedAppointment;
   
   List<String> _availableCategories = [];
-  List<String> _availablePolicyTypes = ['Policy Review', 'New Policy']; // Order: Policy Review, New Policy
+  List<String> _availablePolicyTypes = []; // Built from data for the selected category + location
   List<String> _availableLocations = [];
 
   @override
@@ -821,11 +821,9 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
           Set<String> categories = {};
           for (var apt in _allAppointments) {
             if (apt.typeOfInsurance.isNotEmpty) {
-              if (apt.typeOfInsurance.contains(' - ')) {
-                String category = apt.typeOfInsurance.split(' - ')[0].trim();
+              final category = _splitType(apt).category;
+              if (!categories.any((c) => _same(c, category))) {
                 categories.add(category);
-              } else {
-                categories.add(apt.typeOfInsurance);
               }
             }
           }
@@ -860,6 +858,7 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
       _selectedPolicyType = null;
       _selectedLocation = null;
       _selectedAppointment = null;
+      _availablePolicyTypes = [];
       
       // Update available locations based on category
       _updateAvailableLocations();
@@ -888,29 +887,60 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
     setState(() {
       _selectedLocation = value;
       
-      // For Notary, find appointment directly after location is selected
-      if (!_categoryHasPolicyType(_selectedCategory!)) {
-        _findAndSetAppointment(_selectedCategory!, null, value);
+      _selectedAppointment = null;
+      _updateAvailablePolicyTypes();
+      if (_selectedPolicyType != null &&
+          !_availablePolicyTypes.contains(_selectedPolicyType)) {
+        _selectedPolicyType = null;
       }
-      // For others, wait for policy type to be selected
-      else if (_selectedPolicyType != null) {
+      if (!_needsPolicyType) {
+        // No Policy Type step: go straight to the booking button.
+        _findAndSetAppointment(_selectedCategory!, null, value);
+      } else if (_selectedPolicyType != null) {
         _findAndSetAppointment(_selectedCategory!, _selectedPolicyType, value);
       }
     });
   }
 
-  /// True when this category's entries are split as "Category - Policy Type"
-  /// (Home, Auto, Farm, Commercial). Categories without a policy type (Notary,
-  /// Travel, Personal Liability Protection, Hunting & Angling Licenses, ...)
-  /// go straight from location to the booking button.
-  bool _categoryHasPolicyType(String category) {
-    return _allAppointments.any((apt) {
-      final parts = apt.typeOfInsurance.split(' - ');
-      return parts.length > 1 &&
-          parts[0].trim() == category &&
-          parts[1].trim().isNotEmpty;
-    });
+  /// Splits "Category - Policy Type" (any dash style, any spacing).
+  /// Entries without a policy type (Notary, Travel, ...) return ''.
+  ({String category, String policyType}) _splitType(BookAppointment apt) {
+    final parts = apt.typeOfInsurance.split(RegExp(r'\s+[-–—]\s+'));
+    final category = parts.first.trim();
+    final policyType = parts.length > 1 ? parts.sublist(1).join(' - ').trim() : '';
+    return (category: category, policyType: policyType);
   }
+
+  bool _same(String a, String b) => a.trim().toLowerCase() == b.trim().toLowerCase();
+
+  /// Policy types offered for the selected category at the selected location,
+  /// taken from the data. Empty list = no Policy Type step for this choice.
+  void _updateAvailablePolicyTypes() {
+    final types = <String>{};
+    if (_selectedCategory != null && _selectedLocation != null) {
+      for (final apt in _allAppointments) {
+        final t = _splitType(apt);
+        if (_same(t.category, _selectedCategory!) &&
+            _same(apt.location, _selectedLocation!) &&
+            t.policyType.isNotEmpty &&
+            !types.any((x) => _same(x, t.policyType))) {
+          types.add(t.policyType);
+        }
+      }
+    }
+    const order = ['policy review', 'new policy'];
+    _availablePolicyTypes = types.toList()
+      ..sort((a, b) {
+        final ia = order.indexOf(a.toLowerCase());
+        final ib = order.indexOf(b.toLowerCase());
+        if (ia != -1 && ib != -1) return ia.compareTo(ib);
+        if (ia != -1) return -1;
+        if (ib != -1) return 1;
+        return a.compareTo(b);
+      });
+  }
+
+  bool get _needsPolicyType => _availablePolicyTypes.isNotEmpty;
 
   void _updateAvailableLocations() {
     if (_selectedCategory == null) {
@@ -921,18 +951,11 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
     Set<String> locations = {};
     
     for (var apt in _allAppointments) {
-      String aptCategory;
-      
-      if (apt.typeOfInsurance.contains(' - ')) {
-        List<String> parts = apt.typeOfInsurance.split(' - ');
-        aptCategory = parts[0].trim();
-      } else {
-        aptCategory = apt.typeOfInsurance;
-      }
-      
-      // Show all locations for the selected category
-      if (aptCategory == _selectedCategory && apt.location.isNotEmpty) {
-        locations.add(apt.location);
+      final location = apt.location.trim();
+      if (_same(_splitType(apt).category, _selectedCategory!) &&
+          location.isNotEmpty &&
+          !locations.any((l) => _same(l, location))) {
+        locations.add(location);
       }
     }
     
@@ -957,49 +980,23 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
   }
 
   void _findAndSetAppointment(String category, String? policyType, String? location) {
-    // Find matching appointment
-    BookAppointment? foundAppointment;
-    
-    for (var apt in _allAppointments) {
-      String aptCategory;
-      String aptPolicyType;
-      
-      if (apt.typeOfInsurance.contains(' - ')) {
-        List<String> parts = apt.typeOfInsurance.split(' - ');
-        aptCategory = parts[0].trim();
-        aptPolicyType = parts.length > 1 ? parts[1].trim() : '';
-      } else {
-        aptCategory = apt.typeOfInsurance;
-        aptPolicyType = '';
+    BookAppointment? found;
+    for (final apt in _allAppointments) {
+      final t = _splitType(apt);
+      if (!_same(t.category, category)) continue;
+      if (location != null && !_same(apt.location, location)) continue;
+      if (policyType != null && !_same(t.policyType, policyType)) continue;
+      // Without a chosen policy type, prefer an entry that has none.
+      if (policyType == null && t.policyType.isNotEmpty) {
+        found ??= apt;
+        continue;
       }
-      
-      // Check category match
-      bool categoryMatches = aptCategory == category;
-      
-      // Check policy type match
-      bool policyTypeMatches = true;
-      if (_categoryHasPolicyType(category) && policyType != null) {
-        if (policyType == 'New Policy') {
-          policyTypeMatches = aptPolicyType.contains('New Policy');
-        } else if (policyType == 'Policy Review') {
-          policyTypeMatches = aptPolicyType == 'Policy Review';
-        }
-      }
-      
-      // Check location match
-      bool locationMatches = location == null || apt.location == location;
-      
-      if (categoryMatches && policyTypeMatches && locationMatches) {
-        foundAppointment = apt;
-        break;
-      }
+      found = apt;
+      break;
     }
-    
-    if (foundAppointment != null) {
-      setState(() {
-        _selectedAppointment = foundAppointment;
-      });
-    }
+    setState(() {
+      _selectedAppointment = found;
+    });
   }
 
   Future<void> _openAppointmentLink() async {
@@ -1245,10 +1242,10 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
                         ),
                       ),
                     ),
-                  if (_selectedLocation != null && _selectedCategory != null && _categoryHasPolicyType(_selectedCategory!))
+                  if (_selectedLocation != null && _selectedCategory != null && _needsPolicyType)
                     SizedBox(height: 15),
                   // Policy Type dropdown (only for non-Notary, after location is selected)
-                  if (_selectedLocation != null && _selectedCategory != null && _categoryHasPolicyType(_selectedCategory!))
+                  if (_selectedLocation != null && _selectedCategory != null && _needsPolicyType)
                     Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFFF0F0F0),
@@ -1316,7 +1313,7 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
                         ),
                       ),
                     ),
-                  if ((_selectedCategory != null && !_categoryHasPolicyType(_selectedCategory!) && _selectedLocation != null) || 
+                  if ((_selectedCategory != null && !_needsPolicyType && _selectedLocation != null) || 
                       (_selectedPolicyType != null && _selectedLocation != null && _selectedCategory != null)) 
                     SizedBox(height: 15),
                   // Display selected appointment details
