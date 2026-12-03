@@ -889,13 +889,26 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
       _selectedLocation = value;
       
       // For Notary, find appointment directly after location is selected
-      if (_selectedCategory == 'Notary') {
+      if (!_categoryHasPolicyType(_selectedCategory!)) {
         _findAndSetAppointment(_selectedCategory!, null, value);
       }
       // For others, wait for policy type to be selected
       else if (_selectedPolicyType != null) {
         _findAndSetAppointment(_selectedCategory!, _selectedPolicyType, value);
       }
+    });
+  }
+
+  /// True when this category's entries are split as "Category - Policy Type"
+  /// (Home, Auto, Farm, Commercial). Categories without a policy type (Notary,
+  /// Travel, Personal Liability Protection, Hunting & Angling Licenses, ...)
+  /// go straight from location to the booking button.
+  bool _categoryHasPolicyType(String category) {
+    return _allAppointments.any((apt) {
+      final parts = apt.typeOfInsurance.split(' - ');
+      return parts.length > 1 &&
+          parts[0].trim() == category &&
+          parts[1].trim().isNotEmpty;
     });
   }
 
@@ -965,14 +978,12 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
       
       // Check policy type match
       bool policyTypeMatches = true;
-      if (category != 'Notary' && policyType != null) {
+      if (_categoryHasPolicyType(category) && policyType != null) {
         if (policyType == 'New Policy') {
           policyTypeMatches = aptPolicyType.contains('New Policy');
         } else if (policyType == 'Policy Review') {
           policyTypeMatches = aptPolicyType == 'Policy Review';
         }
-      } else if (category == 'Notary') {
-        policyTypeMatches = true;
       }
       
       // Check location match
@@ -1234,10 +1245,10 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
                         ),
                       ),
                     ),
-                  if (_selectedLocation != null && _selectedCategory != null && _selectedCategory != 'Notary')
+                  if (_selectedLocation != null && _selectedCategory != null && _categoryHasPolicyType(_selectedCategory!))
                     SizedBox(height: 15),
                   // Policy Type dropdown (only for non-Notary, after location is selected)
-                  if (_selectedLocation != null && _selectedCategory != null && _selectedCategory != 'Notary')
+                  if (_selectedLocation != null && _selectedCategory != null && _categoryHasPolicyType(_selectedCategory!))
                     Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFFF0F0F0),
@@ -1305,7 +1316,7 @@ class _BookAppointmentTabContentState extends State<BookAppointmentTabContent> {
                         ),
                       ),
                     ),
-                  if ((_selectedCategory == 'Notary' && _selectedLocation != null) || 
+                  if ((_selectedCategory != null && !_categoryHasPolicyType(_selectedCategory!) && _selectedLocation != null) || 
                       (_selectedPolicyType != null && _selectedLocation != null && _selectedCategory != null)) 
                     SizedBox(height: 15),
                   // Display selected appointment details
