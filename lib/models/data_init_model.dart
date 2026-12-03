@@ -227,13 +227,26 @@ class BookAppointment {
 
   factory BookAppointment.fromJson(Map<String, dynamic> json) {
     return BookAppointment(
-      typeOfInsurance: json['type_of_insurance'] as String? ?? '',
-      appointmentType: json['appointment_type'] as String? ?? '',
-      agent: json['agent'] as String? ?? '',
-      location: json['location'] as String? ?? '',
-      timeNeeded: json['time_needed'] as String? ?? '',
-      appointmentLink: json['appointment_link'] as String? ?? '',
+      typeOfInsurance: _str(json['type_of_insurance']),
+      appointmentType: _str(json['appointment_type']),
+      agent: _str(json['agent']),
+      location: _str(json['location']),
+      timeNeeded: _str(json['time_needed']),
+      appointmentLink: _str(json['appointment_link']),
     );
+  }
+
+  /// Accepts strings or numbers from the API and decodes HTML entities
+  /// WordPress may emit (e.g. "&#038;" -> "&").
+  static String _str(dynamic v) {
+    if (v == null || v == false) return '';
+    return v
+        .toString()
+        .trim()
+        .replaceAll('&#038;', '&')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&#8211;', '-')
+        .replaceAll('&#8217;', "'");
   }
 
   Map<String, dynamic> toJson() {

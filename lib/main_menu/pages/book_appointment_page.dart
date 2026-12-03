@@ -105,11 +105,27 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
               apt.typeOfInsurance == _selectedTypeInsurance &&
               apt.agent == value &&
               apt.appointmentType.isNotEmpty)
-          .map((apt) => apt.appointmentType)
+          .map(_appointmentLabel)
           .toSet()
           .toList()
         ..sort();
     });
+  }
+
+  /// Normalizes casing ("In person" -> "In Person") and appends the location
+  /// for in-person appointments, so one agent can offer the same appointment
+  /// type at several locations (e.g. Debden and Shell Lake).
+  String _appointmentLabel(BookAppointment apt) {
+    final type = apt.appointmentType
+        .trim()
+        .split(RegExp(r'\s+'))
+        .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .join(' ');
+    final location = apt.location.trim();
+    if (location.isEmpty || location.toLowerCase() == type.toLowerCase()) {
+      return type;
+    }
+    return '$type - $location';
   }
 
   void _onAppointmentTypeChanged(String? value) {
@@ -126,7 +142,7 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
         (apt) =>
             apt.typeOfInsurance == _selectedTypeInsurance &&
             apt.agent == _selectedAgent &&
-            apt.appointmentType == _selectedAppointmentType,
+            _appointmentLabel(apt) == _selectedAppointmentType,
       );
       
       if (appointment.appointmentLink.isNotEmpty) {
@@ -507,7 +523,7 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
                                 if (_allAppointments.any((apt) => 
                                     apt.typeOfInsurance == _selectedTypeInsurance &&
                                     apt.agent == _selectedAgent &&
-                                    apt.appointmentType == _selectedAppointmentType &&
+                                    _appointmentLabel(apt) == _selectedAppointmentType &&
                                     apt.location.isNotEmpty))
                                   _buildDetailRow(
                                     'Location',
@@ -515,13 +531,13 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
                                         .firstWhere((apt) => 
                                             apt.typeOfInsurance == _selectedTypeInsurance &&
                                             apt.agent == _selectedAgent &&
-                                            apt.appointmentType == _selectedAppointmentType)
+                                            _appointmentLabel(apt) == _selectedAppointmentType)
                                         .location,
                                   ),
                                 if (_allAppointments.any((apt) => 
                                     apt.typeOfInsurance == _selectedTypeInsurance &&
                                     apt.agent == _selectedAgent &&
-                                    apt.appointmentType == _selectedAppointmentType &&
+                                    _appointmentLabel(apt) == _selectedAppointmentType &&
                                     apt.timeNeeded.isNotEmpty))
                                   _buildDetailRow(
                                     'Time Needed',
@@ -529,7 +545,7 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
                                         .firstWhere((apt) => 
                                             apt.typeOfInsurance == _selectedTypeInsurance &&
                                             apt.agent == _selectedAgent &&
-                                            apt.appointmentType == _selectedAppointmentType)
+                                            _appointmentLabel(apt) == _selectedAppointmentType)
                                         .timeNeeded,
                                   ),
                                 SizedBox(height: 15),
@@ -537,7 +553,7 @@ class _BookAppointmentPageState extends State<BookAppointmentPage> {
                                 if (_allAppointments.any((apt) => 
                                     apt.typeOfInsurance == _selectedTypeInsurance &&
                                     apt.agent == _selectedAgent &&
-                                    apt.appointmentType == _selectedAppointmentType &&
+                                    _appointmentLabel(apt) == _selectedAppointmentType &&
                                     apt.appointmentLink.isNotEmpty))
                                   ElevatedButton(
                                     onPressed: _openAppointmentLink,
